@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Network Monitor Dashboard</title>
+
+    <style>
+
+        body {
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #38bdf8;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            margin: 10px;
+            border-radius: 10px;
+            display: inline-block;
+            width: 300px;
+            vertical-align: top;
+        }
+
+        canvas {
+            background: #111827;
+            border-radius: 10px;
+            margin-top: 20px;
+            padding: 10px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+        }
+
+        li {
+            padding: 5px;
+            border-bottom: 1px solid #334155;
+            font-size: 14px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <h1>🚀 Network Monitor Dashboard</h1>
+
+    <!-- Stats -->
+    <div class="card">
+        <h2>📊 Stats</h2>
+        <p>Live Network Usage</p>
+    </div>
+
+    <!-- Devices -->
+    <div class="card">
+        <h2>🔗 Connected Devices</h2>
+
+        <ul id="deviceList">
+
+        </ul>
+    </div>
+
+    <!-- Packets -->
+    <div class="card">
+        <h2>📡 Packets</h2>
+        <p>Captured Data</p>
+    </div>
+
+    <!-- IDS Alerts -->
+    <div class="card">
+        <h2>🚨 IDS Alerts</h2>
+
+        <ul id="alertsList">
+
+        </ul>
+    </div>
+    <canvas id="networkChart"></canvas>
+<canvas id="ipChart"></canvas>
+
+<ul id="alertsList"></ul>
+<ul id="deviceList"></ul>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="dashboard.js"></script>
+
+    <!-- Network Graph -->
+    <canvas id="networkChart" width="800" height="300"></canvas>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Main JS -->
+    <script src="/static/charts.js"></script>
+
+</body>
+</html>
