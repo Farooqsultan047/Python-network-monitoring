@@ -1,26 +1,46 @@
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import User from "../models/User.js";
 
-// TOKEN VERIFY
-export const verifyToken = (req, res, next) => {
-  const token = req.headers.authorization;
-
-  if (!token) {
-    return res.status(403).json({ message: "No token found" });
-  }
-
+// REGISTER
+export const register = async (req, res) => {
   try {
-    const decoded = jwt.verify(token, "SECRET_KEY");
-    req.user = decoded;
-    next();
+    const { name, email, password } = req.body;
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await User.create({
+      name,
+      email,
+      password: hashedPassword,
+      role: "user",
+    });
+
+    res.json({ success: true, user });
   } catch (err) {
-    return res.status(401).json({ message: "Invalid token" });
+    res.status(500).json({ error: err.message });
   }
 };
 
-// ADMIN CHECK
-export const isAdmin = (req, res, next) => {
-  if (req.user.role !== "admin") {
-    return res.status(403).json({ message: "Admin only access" });
+// LOGIN
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await User.findOne({ email });
+    if (!user) return res.status(400).json({ msg: "User not found" });
+
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) return res.status(400).json({ msg: "Wrong password" });
+
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      "secretkey",
+      { expiresIn: "1d" }
+    );
+
+    res.json({ success: true, token, user });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
-  next();
 };

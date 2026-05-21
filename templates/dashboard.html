@@ -1,104 +1,265 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Network Monitor Dashboard</title>
+    <title>Network Monitor Pro</title>
 
     <style>
-
         body {
             font-family: Arial;
-            background: #0f172a;
+            background: #0b1220;
             color: white;
-            text-align: center;
+            margin: 0;
             padding: 20px;
         }
 
-        h1 {
-            color: #38bdf8;
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            background: #111827;
+            border-radius: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
         }
 
         .card {
-            background: #1e293b;
-            padding: 20px;
-            margin: 10px;
+            background: #111827;
+            padding: 15px;
             border-radius: 10px;
-            display: inline-block;
-            width: 300px;
-            vertical-align: top;
         }
 
-        canvas {
-            background: #111827;
-            border-radius: 10px;
-            margin-top: 20px;
-            padding: 10px;
+        .stats {
+            font-size: 28px;
+            color: #22c55e;
         }
 
         ul {
             list-style: none;
             padding: 0;
-            text-align: left;
         }
 
         li {
-            padding: 5px;
-            border-bottom: 1px solid #334155;
-            font-size: 14px;
+            padding: 10px;
+            border-bottom: 1px solid #1f2937;
         }
 
+        canvas {
+            margin-top: 20px;
+            background: #0f172a;
+            border-radius: 10px;
+            padding: 10px;
+            width: 100%;
+            height: 300px;
+        }
+
+        .device-box {
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid #334155;
+        }
     </style>
 </head>
 
 <body>
 
-    <h1>🚀 Network Monitor Dashboard</h1>
+<!-- TOPBAR -->
+<div class="topbar">
+    <h1>Network Monitor Pro</h1>
+    <button onclick="logout()">Logout</button>
+</div>
 
-    <!-- Stats -->
+<!-- GRID -->
+<div class="grid">
+
     <div class="card">
-        <h2>📊 Stats</h2>
-        <p>Live Network Usage</p>
+        <h3>Total Devices</h3>
+        <div class="stats" id="deviceCount">0</div>
     </div>
 
-    <!-- Devices -->
     <div class="card">
-        <h2>🔗 Connected Devices</h2>
-
-        <ul id="deviceList">
-
-        </ul>
+        <h3>Connected Devices</h3>
+        <ul id="deviceList"></ul>
     </div>
 
-    <!-- Packets -->
     <div class="card">
-        <h2>📡 Packets</h2>
-        <p>Captured Data</p>
+        <h3>IDS Alerts</h3>
+        <ul id="alertsList"></ul>
     </div>
 
-    <!-- IDS Alerts -->
-    <div class="card">
-        <h2>🚨 IDS Alerts</h2>
 
-        <ul id="alertsList">
+<div class="card">
+    <h3>Active Connections</h3>
 
-        </ul>
-    </div>
-    <canvas id="networkChart"></canvas>
+    <ul id="connectionsList"></ul>
+</div>
+
+
+
+
+
+
+</div>
+
+
+
+
+
+
+<!-- CHARTS -->
+<canvas id="networkChart"></canvas>
 <canvas id="ipChart"></canvas>
 
-<ul id="alertsList"></ul>
-<ul id="deviceList"></ul>
-
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="dashboard.js"></script>
 
-    <!-- Network Graph -->
-    <canvas id="networkChart" width="800" height="300"></canvas>
+<script>
 
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+// ================= AUTH =================
+if (!localStorage.getItem("token")) {
+    window.location.href = "index.html";
+}
 
-    <!-- Main JS -->
-    <script src="/static/charts.js"></script>
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "index.html";
+}
+
+// ================= CHART =================
+const networkChart = new Chart(
+    document.getElementById("networkChart"),
+    {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Traffic",
+                data: [],
+                borderColor: "#38bdf8"
+            }]
+        }
+    }
+);
+
+const ipChart = new Chart(
+    document.getElementById("ipChart"),
+    {
+        type: "bar",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Packets",
+                data: [],
+                backgroundColor: "#22c55e"
+            }]
+        }
+    }
+);
+
+// ================= LOAD DEVICES =================
+async function loadDevices() {
+
+    try {
+        const res = await fetch("http://127.0.0.1:5000/api/devices");
+        const response = await res.json();
+
+        const devices = Array.isArray(response)
+            ? response
+            : response?.data?.devices || [];
+
+        const list = document.getElementById("deviceList");
+        const count = document.getElementById("deviceCount");
+
+        list.innerHTML = "";
+        count.innerText = devices.length;
+
+        devices.forEach(d => {
+
+            const li = document.createElement("li");
+
+            li.innerHTML = `
+                <div class="device-box">
+                    <b>IP:</b> ${d.ip}<br>
+                    <b>MAC:</b> ${d.mac}<br>
+                    <b>Status:</b> ${d.status}
+                </div>
+            `;
+
+            list.appendChild(li);
+        });
+
+        ipChart.data.labels = devices.map(d => d.ip);
+        ipChart.data.datasets[0].data =
+            devices.map(() => Math.random() * 200);
+
+        ipChart.update();
+
+    } catch (e) {
+        console.log(e);
+    }
+}
+
+// ================= ALERTS =================
+function loadAlerts() {
+
+    const alerts = [
+        "System Stable",
+        "Monitoring Active",
+        "No Threat Detected"
+    ];
+
+    const list = document.getElementById("alertsList");
+    list.innerHTML = "";
+
+    alerts.forEach(a => {
+        const li = document.createElement("li");
+        li.innerText = a;
+        list.appendChild(li);
+    });
+}
+
+// ================= TRAFFIC =================
+function updateTraffic() {
+
+    const time = new Date().toLocaleTimeString();
+    const traffic = Math.floor(Math.random() * 100);
+
+    networkChart.data.labels.push(time);
+    networkChart.data.datasets[0].data.push(traffic);
+
+    if (networkChart.data.labels.length > 10) {
+        networkChart.data.labels.shift();
+        networkChart.data.datasets[0].data.shift();
+    }
+
+    networkChart.update();
+}
+
+// ================= INIT =================
+// ================= INIT =================
+window.onload = () => {
+
+    loadDevices();
+
+    loadAlerts();
+
+    loadConnections();
+
+    updateTraffic();
+
+    setInterval(loadDevices, 5000);
+
+    setInterval(loadConnections, 5000);
+
+    setInterval(updateTraffic, 2000);
+};
+
+</script>
 
 </body>
 </html>
